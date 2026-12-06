@@ -602,6 +602,7 @@ const DLp=(window.claude&&typeof window.claude.use==='function')?Promise.resolve
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
 async function saveOut(name,data,mime){
   if(window.Android&&window.Android.saveFile){const b=typeof data==='string'?await b64(new Blob([data],{type:mime})):await b64(data);window.Android.saveFile(name,b,mime);return}
+  if(window.chrome&&window.chrome.webview){const b=typeof data==='string'?await b64(new Blob([data],{type:mime})):await b64(data);window.chrome.webview.postMessage({type:'save',name,b64:b,mime});return}
   const D=await DLp;if(D){try{await D.save({filename:name,data});toast('Збережено: '+name);return}catch(e){if(e&&e.code==='declined'){toast('Збереження скасовано');return}if(e&&e.code==='rate_limited'){toast('Зачекайте секунду і спробуйте ще');return}}}
   if(typeof data==='string')showDlg(`<h3>${esc(name)}</h3><p class="mut">Тут не вдається зберегти файл напряму — скопіюйте вміст.</p><textarea readonly id="dlgT">${esc(data)}</textarea><div class="btns"><button class="btn pri" data-d="copy">Копіювати</button><button class="btn" data-d="close">Закрити</button></div>`);
   else{const u=URL.createObjectURL(data);showDlg(`<h3>${esc(name)}</h3><p class="mut">Утримуйте зображення, щоб зберегти його.</p><img src="${u}" alt="Схема"><div class="btns"><button class="btn" data-d="close">Закрити</button></div>`)}}

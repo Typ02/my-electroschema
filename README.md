@@ -5,6 +5,8 @@ Android-застосунок для малювання електричних с
 за допустимим струмом і втратою напруги, перевірка автоматів і селективності, інвертори,
 стабілізатори, АВР, АКБ, сонячні панелі, специфікація обладнання й кабелів.
 
-APK збирається автоматично: https://github.com/Typ02/my-electroschema/releases/download/latest/Elektroschema.apk
+APK: https://github.com/Typ02/my-electroschema/releases/download/latest/Elektroschema.apk
+
+Windows 10/11: https://github.com/Typ02/my-electroschema/releases/download/latest/Elektroschema-Windows.zip (розпакувати, запустити Elektroschema.exe)
 
 Код редактора — `app/src/main/assets/index.html`.

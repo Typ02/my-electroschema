@@ -2,3 +2,6 @@ build/
 .gradle/
 local.properties
 *.iml
+bin/
+obj/
+out/

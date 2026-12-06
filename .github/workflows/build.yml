@@ -1,4 +1,4 @@
-name: Build APK
+name: Build APK and Windows app
 on:
   push:
     branches: [ main ]
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,13 +17,40 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build
+      - name: Build APK
         run: gradle :app:assembleRelease --no-daemon
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk Elektroschema.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/outputs/apk/release/app-release.apk
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Windows app
+        run: dotnet build windows/Elektroschema.csproj -c Release -o out/Elektroschema
+      - name: Pack zip
+        shell: pwsh
+        run: |
+          Get-ChildItem out/Elektroschema -Include *.pdb,*.xml -Recurse | Remove-Item
+          Compress-Archive -Path out/Elektroschema -DestinationPath Elektroschema-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win
+          path: Elektroschema-Windows.zip
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
       - name: Publish release "latest"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          cp dist/apk/app-release.apk Elektroschema.apk
+          cp dist/win/Elektroschema-Windows.zip .
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Elektroschema.apk --title "Електросхема (збірка ${{ github.run_number }})" --notes "Автоматична збірка з ${{ github.sha }}" --latest
+          gh release create latest Elektroschema.apk Elektroschema-Windows.zip --title "Електросхема (збірка ${{ github.run_number }})" --notes "Android: Elektroschema.apk. Windows 10/11: розпакуйте Elektroschema-Windows.zip і запустіть Elektroschema.exe. Збірка з ${{ github.sha }}" --latest
