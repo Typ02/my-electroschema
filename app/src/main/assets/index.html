@@ -233,6 +233,7 @@ def('psu','Перетворювачі','Блок живлення ~/=',{w:4,h:4,
 def('chg','Перетворювачі','Зарядний пристрій АКБ',{w:4,h:4,t:[[2,0,'in'],[2,4,'out']],k:'conv',inK:'AC',pre:'UZ',p:{Pnom:1500,Uout:48,kout:'DC',eff:.92},f:CF,draw:()=>conv('~','=')+Tx(2.75,1.25,'+−',9),lbl:cl});
 def('dcdc','Перетворювачі','Перетворювач DC/DC',{w:4,h:4,t:[[2,0,'in'],[2,4,'out']],k:'conv',inK:'DC',pre:'UZ',p:{Pnom:300,Uout:12,kout:'DC',eff:.92},f:CF,draw:()=>conv('=','='),lbl:cl});
 def('tr','Перетворювачі','Трансформатор',{w:4,h:4,t:[[2,0,'in'],[2,4,'out']],k:'conv',inK:'AC',pre:'T',p:{Pnom:2500,Uout:230,kout:'same',eff:.96},f:CF,draw:()=>L(2,0,2,.7)+C(2,1.5,.8)+C(2,2.5,.8)+L(2,3.3,2,4),lbl:cl});
+
 // Облік
 def('kwh','Облік','Лічильник електроенергії',{k:'pass',pre:'PI',p:{In:60},f:['name','In'],draw:()=>L(1,0,1,1)+R(.15,1,1.7,2)+L(1,3,1,4)+Tx(1,1.7,'kWh',9)+L(.15,2.3,1.85,2.3),lbl:P2(0,o=>`до ${o.p.In} А`)});
 def('am','Облік','Амперметр',{k:'pass',pre:'PA',p:{},f:['name'],draw:()=>L(1,0,1,1.25)+C(1,2,.75)+L(1,2.75,1,4)+Tx(1,2,'A',13),lbl:o=>[o.p.name]});
@@ -273,6 +274,48 @@ ldef('ev','Зарядка електромобіля',7400,.99,()=>box('EV'));
 // План
 def('door','План','Двері',{w:4,h:4,t:[],k:'deco',p:{name:''},f:[],draw:()=>L(0,4,0,0)+`<path d="M0 0A${4*G} ${4*G} 0 0 1 ${4*G} ${4*G}" stroke-dasharray="4 3" stroke-width="1.2"/>`});
 def('window','План','Вікно',{w:4,h:2,t:[],k:'deco',p:{name:''},f:[],draw:()=>R(0,.7,4,.6,PAL.paper)+L(0,1,4,1)});
+// Реле та автоматика
+const rb=(c,sz=11)=>()=>L(1,0,1,1)+R(.3,1,1.4,2)+L(1,3,1,4)+Tx(1,2,c,sz);
+const RF=['name','In','poles','phase','note'];
+const rl=o=>[o.p.name,`${o.p.In} А${o.p.poles?' · '+o.p.poles:''}`];
+const rdef=(id,name,pre,code,In,ex={})=>def(id,'Реле та автоматика',name,Object.assign({k:'pass',pre,p:{In,poles:'1P',phase:'L1',note:''},f:RF,draw:rb(code,code.length>3?8:11),lbl:rl},ex));
+rdef('rtime','Реле часу','KT','KT',16);
+rdef('rimp','Імпульсне (бістабільне) реле','KI','ІР',16);
+rdef('rint','Проміжне реле','KL','KL',10);
+rdef('rom','Реле обмеження потужності','KW','P>',40,{p:{In:40,poles:'2P',phase:'L1',note:''}});
+rdef('rprio','Реле пріоритету навантаження','KP','РПН',25);
+rdef('rtherm','Теплове реле','KK','',10,{p:{In:10,poles:'3P',phase:'L1',note:''},draw:()=>L(1,0,1,1)+R(.3,1,1.4,2)+L(1,3,1,4)+`<path d="M${G} ${1.2*G}v${.3*G}h${.35*G}v${.5*G}h-${.7*G}v${.5*G}h${.35*G}v${.3*G}"/>`});
+rdef('astro','Астрономічне реле / таймер','KT','АСТ',16);
+rdef('photo','Фотореле','KF','ФР',10);
+rdef('motion','Датчик руху','B','ДР',10,{cat2:'План'});
+rdef('thermo','Терморегулятор','KT','t°',16);
+rdef('hygro','Гігростат (витяжка)','KH','RH',10);
+rdef('dimmer','Диммер','SA','ДИМ',2);
+rdef('softst','Плавний пуск','UZ','ПП',25,{p:{In:25,poles:'3P',phase:'L1',note:''}});
+rdef('starter','Магнітний пускач','KM','',25,{p:{In:25,poles:'3P',phase:'L1',note:''},draw:()=>blade()+`<path d="M${.7*G} ${1.4*G}a${.3*G} ${.3*G} 0 0 0 ${.6*G} 0"/>`+L(1.45,3.1,1.85,3.1)+L(1.85,3.1,1.85,3.5)});
+def('motcb','Реле та автоматика','Автомат захисту двигуна',{...prot,ac:true,pre:'QM',p:{In:10,poles:'3P',phase:'L1'},f:['name','In','poles','phase'],draw:()=>blade()+X(1,1.4)+`<path d="M${1.25*G} ${2.9*G}h${.4*G}v${.4*G}h-${.4*G}"/>`,lbl:P2(0,o=>`${o.p.In} А · ${o.p.poles} · двиг.`)});
+def('fsw','Реле та автоматика','Вимикач-запобіжник',{...prot,pre:'QS',p:{In:32,poles:'1P',phase:'L1'},f:['name','In','poles','phase'],draw:()=>blade()+L(.72,1.4,1.28,1.4)+`<rect x="${.48*G}" y="${1.75*G}" width="${.42*G}" height="${.62*G}" transform="rotate(-58 ${.69*G} ${2.06*G})"/>`,lbl:P2(0,o=>`${o.p.In} А · ${o.p.poles}`)});
+def('rkf','Реле та автоматика','Реле контролю фаз',{w:2,h:3,t:[[1,0,'in']],k:'load',pre:'KV',p:{P:2,qty:1,cos:1,lph:'3',phase:'L1',note:''},f:['name','note'],draw:()=>L(1,0,1,1)+R(.2,1,1.6,1.8)+Tx(1,1.9,'РКФ',9),lbl:o=>[o.p.name,'контроль фаз']});
+def('leak','Реле та автоматика','Захист від протікання',{w:2,h:3,t:[[1,0,'in']],k:'load',pre:'A',p:{P:5,qty:1,cos:1,lph:'1',phase:'L1',note:''},f:LF,draw:()=>box('ЗП'),lbl:ll});
+def('valve','Реле та автоматика','Кран з електроприводом',{w:2,h:3,t:[[1,0,'in']],k:'load',pre:'YV',p:{P:5,qty:2,cos:1,lph:'1',phase:'L1',note:''},f:LF,draw:()=>L(1,0,1,1)+`<path d="M${.2*G} ${1.4*G}L${1.8*G} ${2.6*G}V${1.4*G}L${.2*G} ${2.6*G}Z"/>`,lbl:ll});
+def('vfd','Реле та автоматика','Частотний перетворювач',{w:4,h:4,t:[[2,0,'in'],[2,4,'out']],k:'conv',inK:'AC',pre:'UZ',p:{Pnom:2200,Uout:400,kout:'AC3',eff:.97},f:CF,draw:()=>conv('~','~')+Tx(2.75,1.25,'f',11),lbl:cl});
+// Сигналізація та керування
+const SG='Сигналізація та керування';
+def('hl','Сигналізація та керування','Сигнальна лампа',{w:2,h:3,t:[[1,0,'in']],k:'load',pre:'HL',p:{P:1,qty:1,cos:1,lph:'1',phase:'L1',note:''},f:['name','qty','phase','note'],draw:()=>L(1,0,1,1.3)+C(1,2,.6)+X(1,2,.42),lbl:o=>[o.p.name,'сигнальна']});
+def('hl3','Сигналізація та керування','Індикатор фаз L1-L2-L3',{w:2,h:3,t:[[1,0,'in']],k:'load',pre:'HL',p:{P:3,qty:1,cos:1,lph:'3',phase:'L1',note:''},f:['name','note'],draw:()=>L(1,0,1,.9)+L(.4,.9,1.6,.9)+C(.4,1.9,.33)+C(1,1.9,.33)+C(1.6,1.9,.33)+L(.4,.9,.4,1.57)+L(1,.9,1,1.57)+L(1.6,.9,1.6,1.57),lbl:o=>[o.p.name,'L1 L2 L3']});
+def('bell','Сигналізація та керування','Дзвінок',{w:2,h:3,t:[[1,0,'in']],k:'load',pre:'HA',p:{P:8,qty:1,cos:.9,lph:'1',phase:'L1',note:''},f:['name','P','phase','note'],draw:()=>L(1,0,1,1.4)+`<path d="M${.3*G} ${2.3*G}A${.7*G} ${.7*G} 0 0 1 ${1.7*G} ${2.3*G}Z"/>`+L(.2,2.3,1.8,2.3)+C(1,2.6,.14,'currentColor'),lbl:o=>[o.p.name,'дзвінок'],cat2:'План'});
+def('buzzer','Сигналізація та керування','Зумер',{w:2,h:3,t:[[1,0,'in']],k:'load',pre:'HA',p:{P:2,qty:1,cos:1,lph:'1',phase:'L1',note:''},f:['name','phase','note'],draw:()=>L(1,0,1,1.2)+R(.4,1.2,1.2,1)+`<path d="M${.4*G} ${2.2*G}h${1.2*G}l${-.3*G} ${.5*G}h${-.6*G}z"/>`,lbl:o=>[o.p.name,'зумер']});
+def('siren','Сигналізація та керування','Сирена',{w:2,h:3,t:[[1,0,'in']],k:'load',pre:'HA',p:{P:15,qty:1,cos:1,lph:'1',phase:'L1',note:''},f:['name','P','phase','note'],draw:()=>L(1,0,1,1)+R(.6,1,.8,.8)+`<path d="M${.6*G} ${1.8*G}L${.1*G} ${2.7*G}H${1.9*G}L${1.4*G} ${1.8*G}"/>`,lbl:o=>[o.p.name,'сирена']});
+def('btr','Сигналізація та керування','Дзвінковий трансформатор',{w:4,h:4,t:[[2,0,'in'],[2,4,'out']],k:'conv',inK:'AC',pre:'TV',p:{Pnom:8,Uout:12,kout:'AC1',eff:.8},f:CF,draw:()=>L(2,0,2,.7)+C(2,1.5,.8)+C(2,2.5,.8)+L(2,3.3,2,4),lbl:cl});
+def('sb','Сигналізація та керування','Кнопка (модульна)',{k:'pass',pre:'SB',p:{In:16,phase:'L1'},f:['name','In','phase'],draw:()=>blade()+`<path d="M${.67*G} ${2.08*G}H${.12*G}" stroke-dasharray="3 2"/>`+L(.12,1.78,.12,2.38),lbl:P2(0,o=>`${o.p.In} А · кнопка`)});
+def('emerg','Сигналізація та керування','Аварійна кнопка «грибок»',{k:'pass',pre:'SB',p:{In:10,poles:'3P',phase:'L1'},f:['name','In','poles'],draw:()=>blade()+`<path d="M${.67*G} ${2.08*G}H${.25*G}" stroke-dasharray="3 2"/><path d="M${.25*G} ${1.6*G}A${.35*G} ${.48*G} 0 0 0 ${.25*G} ${2.56*G}Z" fill="currentColor"/>`,lbl:P2(0,o=>`${o.p.In} А · аварійна`)});
+def('sbbell','Сигналізація та керування','Кнопка дзвінка',{w:2,h:2,t:[[1,0,'io'],[1,2,'io']],k:'pass',pre:'SB',p:{},f:['name'],cat2:'План',draw:()=>L(1,0,1,.6)+C(1,1,.4)+C(1,1,.13,'currentColor')+L(1,1.4,1,2),lbl:o=>[o.p.name]});
+def('dinsock','Сигналізація та керування','Розетка на DIN-рейку',{w:2,h:3,t:[[1,0,'in']],k:'load',pre:'XS',p:{P:500,qty:1,cos:.95,lph:'1',phase:'L1',note:''},f:LF,draw:()=>L(1,0,1,1)+R(.2,1,1.6,1.8)+`<path d="M${.5*G} ${2.4*G}A${.5*G} ${.5*G} 0 0 1 ${1.5*G} ${2.4*G}Z"/>`,lbl:ll});
+def('ct','Сигналізація та керування','Трансформатор струму',{k:'pass',pre:'TA',p:{In:100},f:['name','In'],draw:()=>L(1,0,1,4)+C(1,2,.45)+L(1.45,2,1.9,2),lbl:P2(0,o=>`${o.p.In}/5 А`)});
+def('clamp','Сигналізація та керування','Клемник / клемна колодка',{w:2,h:2,t:[[1,0,'io'],[0,1,'io'],[2,1,'io'],[1,2,'io']],k:'pass',pre:'XT',p:{},f:['name'],draw:()=>R(.35,.55,1.3,.9)+C(1,1,.17)+L(1,0,1,.55)+L(0,1,.35,1)+L(1.65,1,2,1)+L(1,1.45,1,2),lbl:o=>[o.p.name]});
+def('nbus','Розподіл','Шина N (нуль)',{dims:o=>[(+o.p.n||4)*8,2],terms:busT('n'),k:'deco',lblTop:true,p:{name:'N',n:4},f:['name','n'],draw:o=>{const n=+o.p.n||4,w=n*8;let s=`<g stroke="#1565c0">`+LW(.5,1,w-.5,1,5)+L(w/2,0,w/2,1);for(let i=0;i<n;i++)s+=L(4+8*i,1,4+8*i,2);return s+'</g>'},lbl:o=>[o.p.name]});
+def('enc','Сигналізація та керування','Корпус щита (рамка)',{dims:o=>[Math.max(4,Math.round(num(o.p.w)/2)*2),Math.max(4,Math.round(num(o.p.h)/2)*2)],t:[],k:'deco',p:{name:'ЩРН-24',w:40,h:44},f:['name','w','h'],draw:o=>{const [w,h]=[Math.max(4,Math.round(num(o.p.w)/2)*2),Math.max(4,Math.round(num(o.p.h)/2)*2)];return `<rect width="${w*G}" height="${h*G}" rx="6" stroke-dasharray="10 5" stroke-width="1.6"/>`+`<text x="8" y="16" font-size="12" font-weight="600" fill="currentColor" stroke="none">${esc(o.p.name)}</text>`}});
+def('din','Сигналізація та керування','DIN-рейка',{dims:o=>[Math.max(4,Math.round(num(o.p.w)/2)*2),2],t:[],k:'deco',p:{name:'',w:20},f:['w'],draw:o=>{const w=Math.max(4,Math.round(num(o.p.w)/2)*2);return `<g stroke-width="1.2">`+R(0,.7,w,.6)+L(0,1,w,1)+'</g>'}});
 const thin=x=>`<g stroke-width="1.4">${x}</g>`;
 const pd=(id,name,w,h,draw)=>def(id,'План',name,{w,h,t:[],k:'deco',p:{name:''},f:[],draw:()=>thin(draw())});
 pd('door2','Двері подвійні',8,4,()=>L(0,4,0,0)+L(8,4,8,0)+`<path d="M0 0A${4*G} ${4*G} 0 0 1 ${4*G} ${4*G}M${8*G} 0A${4*G} ${4*G} 0 0 0 ${4*G} ${4*G}" stroke-dasharray="4 3"/>`);
@@ -300,10 +343,10 @@ pd('radiator','Радіатор опалення',5,1,()=>{let s=R(0,0,5,1);for(
 pd('boilerP','Котел / бойлер (меблі)',3,3,()=>C(1.5,1.5,1.4)+Tx(1.5,1.5,'К',11));
 pd('balcony','Балкон (огорожа)',12,3,()=>L(0,0,0,3)+L(0,3,12,3)+L(12,3,12,0)+L(.4,0,.4,2.6)+L(.4,2.6,11.6,2.6)+L(11.6,2.6,11.6,0));
 for(const k of ['sock','sock2','sockp','lamp','led','swl','jbox','panel','heater','floor','ac'])T[k].cat2='План';
-const CATS=['Живлення','Захист','Комутація','Перетворювачі','Облік','Розподіл','Навантаження','План'];
+const CATS=['Живлення','Захист','Комутація','Реле та автоматика','Сигналізація та керування','Перетворювачі','Облік','Розподіл','Навантаження','План'];
 
-const F={name:{l:'Позначення / назва',t:'text'},In:{l:'Номінальний струм Iн, А',o:IN},curve:{l:'Характеристика',o:['B','C','D']},poles:{l:'Полюси',o:['1P','1P+N','2P','3P','4P']},phase:{l:'Фаза (якщо мережа 3ф)',o:PH},dI:{l:'Струм витоку IΔн, мА',o:[10,30,100,300]},rtype:{l:'Тип ПЗВ',o:['AC','A','F','B']},U:{l:'Напруга, В'},kind:{l:'Рід струму',o:[['AC1','~ однофазний'],['AC3','~ трифазний'],['DC','= постійний']]},Pmax:{l:'Макс. потужність, Вт (0 — без обмеження)'},Ah:{l:'Ємність, А·год'},P:{l:'Потужність одного, Вт'},qty:{l:'Кількість, шт'},cos:{l:'cos φ'},lph:{l:'Підключення',o:[['1','однофазне'],['3','трифазне']]},Uout:{l:'Вихідна напруга, В'},kout:{l:'Вихід',o:[['AC1','~ однофазний'],['AC3','~ трифазний'],['DC','= постійний'],['same','як на вході']]},Pnom:{l:'Номінальна потужність, Вт'},eff:{l:'ККД (0…1)'},kc:{l:'Коефіцієнт одночасності Kс (0…1)'},n:{l:'Кількість відводів',o:[2,3,4,5,6,7,8,10,12]},note:{l:'Примітка',t:'text'},th:{l:'Товщина, см'},text:{l:'Текст',t:'text'},size:{l:'Розмір',o:[10,12,14,18,24,32]}};
-const NUMK=new Set(['In','dI','U','Pmax','Ah','P','qty','cos','Uout','Pnom','eff','kc','n','th','size']);
+const F={name:{l:'Позначення / назва',t:'text'},In:{l:'Номінальний струм Iн, А',o:IN},curve:{l:'Характеристика',o:['B','C','D']},poles:{l:'Полюси',o:['1P','1P+N','2P','3P','4P']},phase:{l:'Фаза (якщо мережа 3ф)',o:PH},dI:{l:'Струм витоку IΔн, мА',o:[10,30,100,300]},rtype:{l:'Тип ПЗВ',o:['AC','A','F','B']},U:{l:'Напруга, В'},kind:{l:'Рід струму',o:[['AC1','~ однофазний'],['AC3','~ трифазний'],['DC','= постійний']]},Pmax:{l:'Макс. потужність, Вт (0 — без обмеження)'},Ah:{l:'Ємність, А·год'},P:{l:'Потужність одного, Вт'},qty:{l:'Кількість, шт'},cos:{l:'cos φ'},lph:{l:'Підключення',o:[['1','однофазне'],['3','трифазне']]},Uout:{l:'Вихідна напруга, В'},kout:{l:'Вихід',o:[['AC1','~ однофазний'],['AC3','~ трифазний'],['DC','= постійний'],['same','як на вході']]},Pnom:{l:'Номінальна потужність, Вт'},eff:{l:'ККД (0…1)'},kc:{l:'Коефіцієнт одночасності Kс (0…1)'},n:{l:'Кількість відводів',o:[2,3,4,5,6,7,8,10,12]},note:{l:'Примітка',t:'text'},th:{l:'Товщина, см'},text:{l:'Текст',t:'text'},size:{l:'Розмір',o:[10,12,14,18,24,32]},w:{l:'Ширина, клітинок'},h:{l:'Висота, клітинок'}};
+const NUMK=new Set(['w','h','In','dI','U','Pmax','Ah','P','qty','cos','Uout','Pnom','eff','kc','n','th','size']);
 
 /* ---------- кабелі ---------- */
 const SEC=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240];
@@ -347,7 +390,7 @@ function compute(){
   const ch=new Map(),par=new Map(),E=[],res={w:new Map(),d:new Map(),warn:[],src:[]};
   const add=(m,k,v)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(v)};
   for(const w of s0.wires){const A=O.get(w.a[0]),B=O.get(w.b[0]);if(!A||!B)continue;const ra=termRole(A,w.a[1]),rb=termRole(B,w.b[1]);
-    if(ra==='x'||rb==='x'||T[A.t].k==='deco'||T[B.t].k==='deco'){res.w.set(w.id,{pe:true,len:wlen(w),warn:[]});continue}
+    if(ra==='x'||rb==='x'||ra==='n'||rb==='n'||T[A.t].k==='deco'||T[B.t].k==='deco'){res.w.set(w.id,{pe:true,n:ra==='n'||rb==='n',len:wlen(w),warn:[]});continue}
     let f=A,t=B;if(ra==='out');else if(rb==='out'){f=B;t=A}else if(ra==='in'){f=B;t=A}
     const e={w,f,t};E.push(e);add(ch,f.id,e);add(par,t.id,e)}
   const SM=new Map(),ST=new Set();
@@ -417,7 +460,7 @@ function build(exp){const s0=sh();PAL=exp?PX:PV;const P=PAL;let s='';const used=
   for(const o of s0.objs)if(o.t==='dim'){const se=!exp&&sel===o.id,c=se?P.sel:P.mut,dx=o.x2-o.x1,dy=o.y2-o.y1,L=Math.hypot(dx,dy)||1,nx=-dy/L*6,ny=dx/L*6,a=[o.x1*G,o.y1*G],b=[o.x2*G,o.y2*G],ang=Math.atan2(dy,dx)*180/Math.PI,up=ang>90||ang<-90?ang+180:ang,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
     s+=`<g data-id="${o.id}" stroke="${c}" stroke-width="1.2"><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><line x1="${a[0]-nx}" y1="${a[1]-ny}" x2="${a[0]+nx}" y2="${a[1]+ny}"/><line x1="${b[0]-nx}" y1="${b[1]-ny}" x2="${b[0]+nx}" y2="${b[1]+ny}"/><line x1="${a[0]-nx/2+ny/2}" y1="${a[1]-ny/2-nx/2}" x2="${a[0]+nx/2-ny/2}" y2="${a[1]+ny/2+nx/2}" stroke-width="2"/><line x1="${b[0]-nx/2+ny/2}" y1="${b[1]-ny/2-nx/2}" x2="${b[0]+nx/2-ny/2}" y2="${b[1]+ny/2+nx/2}" stroke-width="2"/><g transform="translate(${mx} ${my}) rotate(${up})" stroke="none">${txt(0,-5,fmt(L*s0.scale,2)+' м',{s:11,c,a:'middle',h:1})}</g>${exp?'':`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="transparent" stroke-width="16"/>`}</g>`}
   for(const o of s0.objs){const d=T[o.t];if(!d||d.k!=='deco'||terms(o).length)continue;s+=dev(o,exp)}
-  for(const w of s0.wires){const pts=route(w);if(!pts)continue;const c=CR.w.get(w.id)||{warn:[]},se=!exp&&sel===w.id;const col=c.pe?P.pe:c.kind==='DC'?P.dc:P.ink,thr=c.kind==='AC3'&&c.cores===5,sw=thr?2.6:1.8;const pl=pts.map(p=>p[0]*G+','+p[1]*G).join(' ');
+  for(const w of s0.wires){const pts=route(w);if(!pts)continue;const c=CR.w.get(w.id)||{warn:[]},se=!exp&&sel===w.id;const col=c.n?'#1565c0':c.pe?P.pe:c.kind==='DC'?P.dc:P.ink,thr=c.kind==='AC3'&&c.cores===5,sw=thr?2.6:1.8;const pl=pts.map(p=>p[0]*G+','+p[1]*G).join(' ');
     s+=`<g data-id="${w.id}"><polyline points="${pl}" fill="none" stroke="${se?P.sel:col}" stroke-width="${se?sw+1.6:sw}" stroke-linejoin="round"${c.pe?' stroke-dasharray="7 4"':''}/>`;
     if(!exp)s+=`<polyline points="${pl}" fill="none" stroke="transparent" stroke-width="16"/>`;
     let bi=1,bl=-1;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(l>bl){bl=l;bi=i}}
@@ -429,7 +472,7 @@ function build(exp){const s0=sh();PAL=exp?PX:PV;const P=PAL;let s='';const used=
   for(const o of s0.objs){const d=T[o.t];if(!d||(d.k==='deco'&&!terms(o).length))continue;s+=dev(o,exp)}
   for(const o of s0.objs)if(o.t==='text'){const se=!exp&&sel===o.id;s+=`<g data-id="${o.id}">${txt(o.x*G,o.y*G,o.p.text,{s:num(o.p.size)||14,w:600,c:se?P.sel:P.ink})}</g>`}
   if(!exp){for(const o of s0.objs){const d=T[o.t];if(!d)continue;terms(o).forEach((t,i)=>{const [x,y]=tpos(o,i),key=o.id+':'+i,big=mode==='wire',on=draft&&draft.a===key;
-      s+=`<g data-term="${key}"><circle cx="${x*G}" cy="${y*G}" r="${big?14:8}" fill="transparent"/><circle cx="${x*G}" cy="${y*G}" r="${on?7:big?5:3}" fill="${on?P.acc:used.has(key)?P.ink:P.paper}" stroke="${t[2]==='x'?P.pe:P.acc}" stroke-width="1.6"/></g>`})}}
+      s+=`<g data-term="${key}"><circle cx="${x*G}" cy="${y*G}" r="${big?14:8}" fill="transparent"/><circle cx="${x*G}" cy="${y*G}" r="${on?7:big?5:3}" fill="${on?P.acc:used.has(key)?P.ink:P.paper}" stroke="${t[2]==='x'?P.pe:t[2]==='n'?'#1565c0':P.acc}" stroke-width="1.6"/></g>`})}}
   return s}
 function dev(o,exp){const d=T[o.t],[w,h]=dims(o),P=PAL,se=!exp&&sel===o.id;RT=o.r||0;const inner=d.draw(o);RT=0;
   let s=`<g data-id="${o.id}" transform="translate(${o.x*G} ${o.y*G})" color="${se?P.sel:P.ink}"><g transform="rotate(${(o.r||0)*90} ${w*G/2} ${h*G/2})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${inner}${exp?'':`<rect width="${w*G}" height="${h*G}" fill="transparent" stroke="none"/>`}</g></g>`;
@@ -590,6 +633,7 @@ function renderCalc(){const tabs=[['check','Перевірка'],['lines','Лі�
   if(ctab==='lines'){const rows=[...sh().wires].map(w=>[w,CR.w.get(w.id)]).filter(x=>x[1]&&!x[1].pe);
     h+=rows.length?`<div class="scroll"><table><thead><tr><th>Лінія</th><th class="n">P</th><th class="n">I, А</th><th class="n">Iн</th><th>Кабель</th><th class="n">L, м</th><th class="n">ΔU %</th><th class="n">ΣΔU</th></tr></thead><tbody>${rows.map(([w,c])=>`<tr data-go="${w.id}"${c.warn.length?' class="w"':''}><td>${esc(w.p.name||`${c.f.p.name} → ${c.t.p.name}`)}</td><td class="n">${c.P!=null?kW(c.P):'—'}</td><td class="n">${fmt(c.I)}</td><td class="n">${c.In||'—'}</td><td>${c.sec?esc(`${c.brand} ${c.cores}×${secT(c.sec)}`):'—'}</td><td class="n">${fmt(c.len)}</td><td class="n">${fmt(c.du,2)}</td><td class="n">${fmt(c.cum,2)}</td></tr>`).join('')}</tbody></table></div><p class="mut">Торкніться рядка, щоб знайти лінію на схемі.</p>`:'<p class="mut">Ще немає жодного проводу. Інструмент «Провід»: торкніться клеми, потім іншої.</p>'}
   if(ctab==='spec'){const sp=spec();h+=`<div class="cat">Обладнання</div>${sp.d.length?`<div class="scroll"><table><thead><tr><th>Найменування</th><th>Параметри</th><th class="n">К-сть</th></tr></thead><tbody>${sp.d.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${r[2]}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Порожньо</p>'}
+    ${(()=>{const m=modules();if(!m)return '';const need=Math.ceil(m*1.2),e=ENC.find(v=>v>=need)||'>144';return `<div class="res"><dl><dt>Модульних апаратів на DIN-рейці</dt><dd>${m} мод.</dd><dt>З запасом 20%</dt><dd>${need} мод.</dd><dt>Рекомендований корпус</dt><dd>від ${e} модулів</dd></dl></div>`})()}
     <div class="cat">Кабельна продукція</div>${sp.c.length?`<div class="scroll"><table><thead><tr><th>Кабель</th><th class="n">Ліній</th><th class="n">Довжина, м</th><th class="n">+10%, м</th></tr></thead><tbody>${sp.c.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td><td class="n">${fmt(r[2])}</td><td class="n">${Math.ceil(r[2]*1.1)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Порожньо</p>'}
     <div class="btns"><button class="btn pri" data-x="csv">Зберегти CSV</button><button class="btn" data-x="copy">Копіювати</button></div>`}
   if(ctab==='quick'){h+=`<div class="qout" id="qo"></div><div class="qgrid">${fld('qP',qs.P,{l:'Потужність, кВт'})}${fld('qK',qs.K,{l:'Мережа',o:[['AC1','~ 1ф'],['AC3','~ 3ф'],['DC','= пост.']]})}${fld('qU',qs.U,{l:'Напруга, В'})}${fld('qC',qs.C,{l:'cos φ'})}${fld('qL',qs.L,{l:'Довжина, м'})}${fld('qD',qs.D,{l:'Допустима ΔU, %'})}${fld('qM',qs.M,{l:'Матеріал',o:[['Cu','мідь'],['Al','алюміній']]})}${fld('qW',qs.W,{l:'Прокладка',o:[['hidden','у стіні / трубі'],['open','відкрито']]})}</div><p class="mut">Струм I = P / (U·cos φ), для 3ф — P / (√3·U·cos φ), для постійного — P / U. Автомат — найближчий стандартний номінал, кабель — за Iдоп ≥ Iн і втратою напруги.</p>`}
@@ -606,8 +650,12 @@ function goTo(id){sel=id;const o=findAny(id);let c=null;if(o){if((o.t==='wall'||
   if(c){const r=cv.getBoundingClientRect();V.k=Math.max(V.k,1);V.x=c[0]*G-(desk()?(r.width-370)/2:r.width/2)/V.k;V.y=c[1]*G-(desk()?r.height/2:r.height*.25)/V.k;applyView()}
   if(!desk())closeP();render()}
 function spec(){const m=new Map(),cb=new Map();for(const o of sh().objs){const d=T[o.t];if(!d||['grid1','grid3'].includes(o.t)||(d.k==='deco'&&!['pebus','door','window'].includes(o.t))||['door','window'].includes(o.t))continue;const ln=d.lbl?d.lbl(o).slice(1).join(', '):'';const key=d.name+'|'+ln;const q=d.k==='load'?(num(o.p.qty)||1):1;m.set(key,(m.get(key)||0)+q)}
-  for(const w of sh().wires){const c=CR.w.get(w.id);if(!c)continue;const k=c.pe?'ПВ3 1×6 (PE, жовто-зелений)':c.sec?`${c.brand} ${c.cores}×${secT(c.sec)}`:'Кабель (не розраховано)';const v=cb.get(k)||[0,0];v[0]++;v[1]+=c.len||0;cb.set(k,v)}
+  for(const w of sh().wires){const c=CR.w.get(w.id);if(!c)continue;const k=c.n?'ПВ3 1×6 (N, синій)':c.pe?'ПВ3 1×6 (PE, жовто-зелений)':c.sec?`${c.brand} ${c.cores}×${secT(c.sec)}`:'Кабель (не розраховано)';const v=cb.get(k)||[0,0];v[0]++;v[1]+=c.len||0;cb.set(k,v)}
   return {d:[...m].map(([k,v])=>[...k.split('|'),v]).sort((a,b)=>a[0].localeCompare(b[0],'uk')),c:[...cb].map(([k,v])=>[k,v[0],v[1]])}}
+const MODT={cb:0,cbdc:0,rcbo:2,rcd:0,fuse:1,fusedc:1,rn:0,spd:2,sw:0,km:0,avr:6,sw3:3,kwh:4,am:3,vm:3,wifi:2,rtime:1,rimp:1,rint:1,rom:2,rprio:2,rtherm:2,astro:2,photo:1,thermo:2,hygro:1,dimmer:2,softst:3,starter:4,motcb:0,fsw:0,rkf:2,leak:2,hl:1,hl3:1,bell:1,buzzer:1,btr:2,sb:1,emerg:1,dinsock:3,ct:0,psu:4,chg:6};
+const PMOD={'1P':1,'1P+N':2,'2P':2,'3P':3,'4P':4};
+function modules(){let n=0;for(const o of sh().objs){if(!(o.t in MODT))continue;let m=MODT[o.t];if(!m)m=o.t==='rcd'?(o.p.poles==='4P'?4:2):(PMOD[o.p.poles]||1);if(o.t==='rn'&&o.p.poles==='3P')m=4;if(o.t==='km'&&['3P','4P'].includes(o.p.poles))m=4;n+=m}return n}
+const ENC=[4,6,8,12,18,24,36,48,54,72,96,120,144];
 function specCSV(){const s=spec();return ['Найменування;Параметри;Кількість',...s.d.map(r=>r.join(';')),'','Кабель;Ліній;Довжина, м;З запасом 10%, м',...s.c.map(r=>`${r[0]};${r[1]};${fmt(r[2])};${Math.ceil(r[2]*1.1)}`)].join('\n')}
 
 function renderFile(){const s0=sh();$('#fileB').innerHTML=`<div class="cat">Поточний аркуш</div>${fld('sname',s0.name,{l:'Назва аркуша',t:'text'})}<div class="row2">${fld('stype',s0.type,{l:'Тип',o:[['scheme','схема'],['plan','план приміщення']]})}${fld('sscale',s0.scale,{l:'1 клітинка плану = … м'})}</div>
