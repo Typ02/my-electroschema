@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ua.typ02.elektroschema'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'ua.typ02.elektroschema'
+        minSdk 29
+        targetSdk 34
+        versionCode System.getenv('GITHUB_RUN_NUMBER') ? System.getenv('GITHUB_RUN_NUMBER').toInteger() : 1
+        versionName "1.0." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+    signingConfigs {
+        release {
+            storeFile rootProject.file('keystore/release.jks')
+            storePassword 'elektro123'
+            keyAlias 'elektro'
+            keyPassword 'elektro123'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
